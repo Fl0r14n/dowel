@@ -99,7 +99,8 @@ Not a free choice: angular cannot express the difference. `inject(token, { optio
 own `providedIn` factory, and there is no way to ask "did anyone _provide_ this". Rather than have `optional` mean
 one thing in two bindings and another in the third, it means the same everywhere.
 
-The same limitation is why a provided `null` is indistinguishable from absent under angular.
+`{ optional: true }` also answers `null` for an absent token and for a `null` value alike. There the binding asks the
+`Injector` with `MISSING` as its fallback, which does tell them apart.
 
 ## the framework-free `inject`
 
@@ -120,7 +121,10 @@ an app that imports nothing else from it.
 
 Resolution order: one binding installed → `required` goes straight through to it, so the message the user reads is
 "outside a vue injection context" rather than a generic one. Several → each is asked with `required: false` and the
-first that does not answer `MISSING` wins, which is also what makes a mixed app work at all.
+first that does not answer `MISSING` wins, which is also what makes a mixed app work at all. When none does, each is
+asked again with `required: true`: one without a registry throws, so if any answers `MISSING` instead, a registry was
+there and the error can name the token. The container binding carries `last`, so its place does not depend on whether
+`runInContainer` or the framework import ran first.
 
 With two copies of this package loaded, every binding appears twice, and both entries are kept: each copy's react binding closes
 over its own `createContext`, so dropping one would make a resolve during render miss the provider. The hints are

@@ -91,7 +91,11 @@ An event handler runs _after_ render, so resolve during render and close over th
 around the handler.
 
 Accessors are plain functions, not hooks: callable in a branch, from a nested closure, and from a library that
-imports no react.
+imports no react. Not inside a `useMemo` callback or a `useState` initialiser, though: they read context, and react
+warns about that there. Resolve beside the hook and close over the value.
+
+`dowel-di/react` creates a context, so a server component cannot import it. Take `createContainer` and
+`runInContainer` from `dowel-di` there.
 
 ## angular
 
@@ -140,8 +144,12 @@ without having run its registration:
 ```ts
 // my-lib/angular.ts
 import 'dowel-di/angular'
-export { Cart, Logger } from './tokens'
+export * from './cart' // the modules that call `dowel`, not only the ones that hold the tokens
+export * from './logger'
 ```
+
+Those imports work by running, so the library's own `sideEffects` has to list that entry and those modules, or a
+bundler may drop them.
 
 ## rules worth knowing
 
@@ -154,7 +162,8 @@ dowel(Cart, () => new Cart()) // ✓ one per registry
 ```
 
 **One declaration per token.** A second `dowel(Cart, …)` throws — two libraries claiming one token is a bug worth
-a message rather than a silent winner.
+a message rather than a silent winner. Hot reload sees it too when a module that calls `dowel` runs again for a string,
+or for a class imported from another file: declare a class in the file that defines it, or restart.
 
 **An accessor returns `T` and throws if nothing provided the token and it has no default.** When absent is a valid
 answer, declare it that way: `dowel.optional(token)` gives `() => T | undefined`, stores nothing, and also answers
@@ -194,8 +203,11 @@ module must be a single copy in your graph.
 type — `export const injectLogger: Accessor<Logger> = dowel(Logger, factory)`. Without that flag, inference does
 it for you.
 
-**Angular cannot tell a provided `null` from an absent token**, since that is what `inject(token, {optional: true})`
-answers in both cases. Vue and react keep them apart.
+**A framework's own registry comes before a bound container.** Inside a vue or angular injection context,
+`runInContainer` does not take over: the container answers where the context has none.
+
+**Declare before you ask**, under angular. An injector keeps a miss, so a token asked for with `dowel.optional`
+before the module declaring its default has loaded stays missing for that injector, and its accessor says so.
 
 ## exports
 
@@ -212,7 +224,7 @@ Importing a binding installs it, so that import must not be dropped as unused �
 ## requirements
 
 Node 22.12+, Bun, Deno, or any current browser. Nothing from `node:*`. ESM only, which `require()` loads too on
-those Nodes. `vue`, `react` and
+those Nodes. TypeScript needs `moduleResolution` `bundler`, `node16` or `nodenext`. `vue`, `react` and
 `@angular/core` are optional peers — you need only the one whose binding you import: vue 3.5+, react 19+, or
 angular 20.1+.
 

@@ -29,9 +29,11 @@ export interface ProvidersPlugin {
   install: (app: App) => void
 }
 
-/** The plugin to install once per app. It gives the app its registry, and wiring code `app.providers.provide`. */
+/** The plugin to install on the app. It gives the app its registry, and wiring code `app.providers.provide`. */
 export const createProviders = (): ProvidersPlugin => ({
   install: (app: App) => {
+    // a second install keeps the registry, and with it whatever was provided since the first
+    if (app.providers) return
     const providers: Registry = new Map()
     // both are needed: a resolve has a context but no app, and a plugin's `install` the app but no context
     app.provide(PROVIDERS, providers)

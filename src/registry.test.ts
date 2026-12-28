@@ -1,5 +1,15 @@
 import { describe, expect, it, mock } from 'bun:test'
-import { createInject, createProvide, declareDefault, type InjectFn, MISSING, type Registry, resolveInRegistry } from './registry'
+import { dowel } from './dowel'
+import {
+  type Accessor,
+  createInject,
+  createProvide,
+  declareDefault,
+  type InjectFn,
+  MISSING,
+  type Registry,
+  resolveInRegistry
+} from './registry'
 
 // a binding of the simplest possible kind: one map, always in scope
 const overRegistry = (): { providers: Registry; provide: ReturnType<typeof createProvide>; inject: InjectFn } => {
@@ -162,5 +172,25 @@ describe('MISSING', () => {
 
     expect(inject.optional('anything')).toBeUndefined()
     expect(() => inject('anything')).toThrow('nothing provided anything')
+  })
+})
+
+describe('types', () => {
+  abstract class Cart {
+    abstract id: string
+    abstract total(): number
+  }
+
+  it('refuse a default or a value that lacks part of the token', () => {
+    // @ts-expect-error no `total`
+    const declare = () => dowel(Cart, () => ({ id: 'x' }))
+    // @ts-expect-error no `total`
+    const provide = () => overRegistry().provide(Cart, { id: 'x' })
+    expect([declare, provide]).toHaveLength(2)
+  })
+
+  it('take the type of a string token from its factory', () => {
+    const injectUrl: Accessor<string> = dowel('typed-by-its-factory', () => 'https://occ.example')
+    expect(injectUrl).toBeFunction()
   })
 })

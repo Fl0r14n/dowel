@@ -103,6 +103,34 @@ describe('a token declared without a default', () => {
   })
 })
 
+describe('null and undefined', () => {
+  it('are values when a default answers them', () => {
+    const injectNull = dowel<string | null>('null-default', () => null)
+    const injectUndefined = dowel<string | undefined>('undefined-default', () => undefined)
+
+    expect(runInInjectionContext(rootInjector(), injectNull)).toBeNull()
+    expect(runInInjectionContext(rootInjector(), injectUndefined)).toBeUndefined()
+  })
+
+  it('are values when the app provides them, and not an absent token', () => {
+    const injector = rootInjector({ provide: angularToken('provided-null'), useValue: null })
+
+    expect(runInInjectionContext(injector, () => inject('provided-null'))).toBeNull()
+    expect(() => runInInjectionContext(injector, () => inject('not-provided'))).toThrow('nothing provided not-provided')
+  })
+})
+
+describe('a default declared after the injector was asked', () => {
+  it('says so, since angular keeps the miss', () => {
+    const injector = rootInjector()
+    expect(runInInjectionContext(injector, () => inject.optional('late'))).toBeUndefined()
+    dowel('late', () => 'value')
+
+    expect(() => runInInjectionContext(injector, () => inject('late'))).toThrow('late was asked for before its default was declared')
+    expect(runInInjectionContext(rootInjector(), () => inject<string>('late'))).toBe('value')
+  })
+})
+
 describe('string tokens', () => {
   const injectApiUrl = dowel('api-url', () => 'https://occ.example')
 

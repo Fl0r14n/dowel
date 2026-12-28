@@ -1,9 +1,9 @@
-import { assertInInjectionContext, inject as ngInject, InjectionToken } from '@angular/core'
+import { assertInInjectionContext, inject as ngInject, InjectionToken, Injector } from '@angular/core'
 import { defineInjectable, registerInjectable } from '@angular/core/primitives/di'
 import { type BindingRegister, installBinding } from '../binding'
 import { globalSlot } from '../global'
-import { type BindingResolve, createInject, type InjectFn, MISSING } from '../registry'
-import type { ProviderToken, Type } from '../token'
+import { type BindingResolve, createInject, declaredDefaults, type InjectFn, MISSING } from '../registry'
+import { type ProviderToken, tokenName, type Type } from '../token'
 
 // entries are never replaced: a token taken before its declaration ran must keep matching what a resolve injects
 const minted = globalSlot<Map<string, InjectionToken<any>>>('dowel.angular.tokens.v1', () => new Map())
@@ -41,10 +41,14 @@ export const angularResolve: BindingResolve = (token, required) => {
       `[dowel]: no provider registry — resolve in an angular injection context, or wrap it in runInInjectionContext(injector, fn).`
     )
   }
-  // angular cannot tell a provided `null` from an absent token; everything else survives the round trip
   const value = ngInject(ngTokenFor(token) as never, { optional: true })
-  if (value === null || value === undefined) return MISSING
-  return value as never
+  if (value !== null && value !== undefined) return value as never
+  // `optional` answers `null` for an absent token and for a `null` value alike; only the injector tells them apart
+  const known = ngInject(Injector).get(ngTokenFor(token) as never, MISSING as never)
+  if (known === MISSING && required && declaredDefaults().has(token)) {
+    throw new Error(`[dowel]: ${tokenName(token)} was asked for before its default was declared, and angular's injector keeps that answer.`)
+  }
+  return known
 }
 
 /**

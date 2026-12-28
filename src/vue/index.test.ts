@@ -23,6 +23,14 @@ describe('vue binding', () => {
     expect(run(() => inject(Logger))).toBe(logger)
   })
 
+  it('keeps what was provided when the plugin is installed again', () => {
+    const { app, provide, run } = appContext()
+    provide('kept', 'value')
+    app.use(createProviders())
+
+    expect(run(() => inject<string>('kept'))).toBe('value')
+  })
+
   it('resolves a declared default, once per app', () => {
     abstract class Clock {
       abstract now: () => number

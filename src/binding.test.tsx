@@ -110,6 +110,33 @@ describe('picking a binding', () => {
     expect(injectLogger).toThrow('react:')
   })
 
+  it('names the token when a registry was there and the token was not', () => {
+    bindings(vueResolve, containerResolve)
+    const app = createApp({ render: () => null })
+    app.use(createProviders())
+    const injectAbsent = dowel<string>('absent-token')
+
+    expect(() => app.runWithContext(injectAbsent)).toThrow('nothing provided absent-token')
+    expect(() => runInContainer(createContainer(), injectAbsent)).toThrow('nothing provided absent-token')
+    expect(injectAbsent).toThrow('no active registry')
+  })
+
+  it('asks the container last, whichever was installed first', () => {
+    const container = createContainer()
+    container.provide(Logger, { log: () => 'container' })
+    const app = createApp({ render: () => null })
+    app.use(createProviders())
+
+    for (const order of [
+      [vueResolve, containerResolve],
+      [containerResolve, vueResolve]
+    ]) {
+      bindings(...order)
+      expect(app.runWithContext(() => runInContainer(container, () => injectLogger().log()))).toBe('default')
+      expect(runInContainer(container, () => injectLogger().log())).toBe('container')
+    }
+  })
+
   it('says so, rather than naming a framework, when nothing is installed', () => {
     bindings()
 

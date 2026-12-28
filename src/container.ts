@@ -30,7 +30,7 @@ export const containerResolve: BindingResolve = (token, required) => {
  */
 export const runInContainer = <T>(container: Container, fn: () => T) => {
   // here and not in `createContainer`: with one framework binding installed, its own error message gets through
-  installBinding({ hint: 'container: inside runInContainer(container, fn)', resolve: containerResolve })
+  installBinding({ hint: 'container: inside runInContainer(container, fn)', resolve: containerResolve, last: true })
   const previous = state.active
   state.active = container
   try {
