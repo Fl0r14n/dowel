@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, mock } from 'bun:test'
 import { type App, createApp } from 'vue'
-import { declareDefault } from '../registry'
 import { createProviders, inject } from '.'
+import { declareDefault } from '../registry'
 
 // resolving needs an injection context, since the registry lives on the app — `run` is what a component setup, a
 // pinia store setup or a navigation guard supplies. Providing needs none: it goes through `app.providers`.
@@ -27,7 +27,7 @@ describe('vue binding', () => {
     abstract class Clock {
       abstract now: () => number
     }
-    const factory = vi.fn(() => ({ now: () => 0 }))
+    const factory = mock(() => ({ now: () => 0 }))
     declareDefault(Clock, factory)
 
     const first = appContext()

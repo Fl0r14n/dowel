@@ -5,49 +5,74 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: bunx biome ci .
-      - run: bun run type-check
-      - run: bun run test
+      - run: bun fmt --check
+      - run: bun run typecheck
+      - run: bun lint --no-script
+      - run: bun test --parallel
       - run: bun run build
-      # built once, then smoke-tested on every supported node below — tsdown itself needs
-      # node >= 22.18, so rebuilding per node version would test the toolchain, not the package
-      - uses: actions/upload-artifact@v5
+      # Built once, then smoke-tested on every supported Node below.
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
           retention-days: 1
 
-  # does the published bundle actually work on a plain node, without bun or a bundler in the way
+  # Whether the published bundle works on a plain Node, without Bun or a bundler in the way.
   smoke:
     needs: check
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        node: ['22.12', '24', '26'] # the first is the oldest `engines` claims
+        peers: [latest]
+        include:
+          - node: '22.12'
+            peers: oldest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      # the peers only: both smoke scripts import vue, react and @angular/core. bun installs them, node runs them —
-      # the point of this job is the node runtime, not the installer
+      # For the peers only: the smoke script imports vue, react and @angular/core.
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@v6
+      # The oldest `peerDependencies` claims: Angular 20.0 was claimed while its entry could not load there.
+      - if: matrix.peers == 'oldest'
+        run: bun add --dev vue@3.5.0 react@19.0.0 react-dom@19.0.0 @angular/core@20.1.0
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
       - run: node scripts/smoke.mjs
-      - run: node scripts/smoke.cjs
+
+  # Fails a pull request that brings in a dependency with a known vulnerability.
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+      # GitHub reads package.json and the workflows but not bun.lock; this covers what the lockfile brings in.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun audit

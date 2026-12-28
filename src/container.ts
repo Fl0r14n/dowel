@@ -7,16 +7,15 @@ export interface Container {
   provide: ProvideFn
 }
 
+/** A registry and its `provide`, for code that owns a request lifecycle: one per request under SSR. */
 export const createContainer = (): Container => {
   const providers: Registry = new Map()
   return { providers, provide: createProvide(() => providers) }
 }
 
-const state = globalSlot<{ active?: Container }>('dowel.active.v1', () => ({}))
+const state = globalSlot<{ active?: Container | undefined }>('dowel.active.v1', () => ({}))
 
-/** The registry a resolve reads when nothing framework-shaped is in scope. `undefined` rather than a throw is the
- * `inject.optional` answer: having no container is one more way for a token to be absent. */
-export const activeProviders = (): Registry | undefined => state.active?.providers
+export const activeProviders = () => state.active?.providers
 
 export const containerResolve: BindingResolve = (token, required) => {
   const providers = activeProviders()
@@ -25,12 +24,12 @@ export const containerResolve: BindingResolve = (token, required) => {
   throw new Error(`[dowel]: no active container — resolve inside runInContainer(container, fn), which ends when its callback returns.`)
 }
 
-/** Binds `container` for a **synchronous** callback. The binding ends when `fn` returns, so a resolve after an
+/**
+ * Binds `container` for a **synchronous** callback. The binding ends when `fn` returns, so a resolve after an
  * `await` inside `fn` is already outside it.
- *
- * Installs the container binding here rather than in `createContainer`, so an app resolving only through a
- * framework binding keeps to that one binding — which is what lets its own error message through. */
-export const runInContainer = <T>(container: Container, fn: () => T): T => {
+ */
+export const runInContainer = <T>(container: Container, fn: () => T) => {
+  // here and not in `createContainer`: with one framework binding installed, its own error message gets through
   installBinding({ hint: 'container: inside runInContainer(container, fn)', resolve: containerResolve })
   const previous = state.active
   state.active = container

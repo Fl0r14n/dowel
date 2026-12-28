@@ -1,27 +1,23 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
+    "target": "esnext",
+    "module": "preserve",
     "moduleResolution": "bundler",
-    "moduleDetection": "force",
-    "types": ["node"],
-    "jsx": "react-jsx",
-
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["bun", "react"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": false,
-
-    "declaration": true,
-    "isolatedDeclarations": true,
-    "isolatedModules": true,
+    "exactOptionalPropertyTypes": true,
     "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
     "noEmit": true,
-
     "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
     "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react-jsx"
   },
-  "include": ["src", "tsdown.config.ts", "vitest.config.ts"]
+  "include": ["src", "scripts/*.ts"]
 }

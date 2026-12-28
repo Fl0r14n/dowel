@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
-
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { cleanup, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { declareDefault } from '../registry'
 import { ContainerProvider, createContainer, inject, runInContainer } from '.'
+import { declareDefault } from '../registry'
 
 afterEach(cleanup)
 
@@ -96,7 +94,7 @@ describe('during render', () => {
     abstract class Clock {
       abstract now: () => number
     }
-    const factory = vi.fn(() => ({ now: () => 0 }))
+    const factory = mock(() => ({ now: () => 0 }))
     declareDefault(Clock, factory)
     const container = createContainer()
     const Tick = () => <span>{inject(Clock).now()}</span>
@@ -136,7 +134,7 @@ describe('during render', () => {
   })
 
   it('throws with both doors named when there is no container at all', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleError = spyOn(console, 'error').mockImplementation(() => {})
     expect(() => render(<Consumer />)).toThrow('<ContainerProvider')
     consoleError.mockRestore()
   })
@@ -157,7 +155,7 @@ describe('outside render', () => {
 
   it('answers undefined for inject.optional, quietly', () => {
     // reaching for react's context off render is how a library earns an "Invalid hook call" in everyone's console
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const consoleError = spyOn(console, 'error').mockImplementation(() => {})
 
     expect(inject.optional(Greeter)).toBeUndefined()
     expect(consoleError).not.toHaveBeenCalled()

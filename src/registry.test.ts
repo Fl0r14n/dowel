@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, mock } from 'bun:test'
 import { createInject, createProvide, declareDefault, type InjectFn, MISSING, type Registry, resolveInRegistry } from './registry'
 
 // a binding of the simplest possible kind: one map, always in scope
@@ -100,7 +100,7 @@ describe('a declared default', () => {
     abstract class Lazy {
       abstract n: number
     }
-    const factory = vi.fn(() => ({ n: 1 }))
+    const factory = mock(() => ({ n: 1 }))
     declareDefault(Lazy, factory)
     const { inject, providers } = overRegistry()
 
@@ -115,7 +115,7 @@ describe('a declared default', () => {
     abstract class PerRequest {
       abstract n: number
     }
-    const factory = vi.fn(() => ({ n: 1 }))
+    const factory = mock(() => ({ n: 1 }))
     declareDefault(PerRequest, factory)
 
     overRegistry().inject(PerRequest)
@@ -124,7 +124,7 @@ describe('a declared default', () => {
   })
 
   it('loses to a provided value, even a falsy one', () => {
-    const factory = vi.fn(() => 1)
+    const factory = mock(() => 1)
     declareDefault('defaulted', factory)
     const { provide, inject } = overRegistry()
 

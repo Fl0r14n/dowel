@@ -1,5 +1,3 @@
-/** `createElement` rather than JSX, so this file needs no JSX build step. */
-
 import * as React from 'react'
 import { createContext, createElement, type ReactNode, use } from 'react'
 import { installBinding } from '../binding'
@@ -15,19 +13,16 @@ export interface ContainerProviderProps {
   children?: ReactNode
 }
 
+/** Puts a container on context, for every accessor called while the tree under it renders. */
 export const ContainerProvider = ({ container, children }: ContainerProviderProps): ReactNode =>
   createElement(ContainerContext.Provider, { value: container }, children)
 
-/** `null` only where react has never rendered, and calling `use` there is the one path that logs "Invalid hook
- * call" — which a library must not do on an off-render `inject.optional`. Read defensively: a rename of the
- * internals field degrades this to "try anyway", not to "components stop resolving". */
+// `null` where react has never rendered, and `use` would log "Invalid hook call" there; read so that a rename means "try anyway"
 const dispatcher = (React as unknown as Record<string, { H?: unknown } | undefined>)
   .__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
 
-/** `use`, not `useContext`: it takes no hook slot, so it is legal in a branch and from a nested plain function —
- * which is what a library's `injectCart()` inside a component body is. Off render it throws, and that is the
- * signal to look for a container bound by `runInContainer`. */
-const renderContainer = (): Container | undefined => {
+// `use`, not `useContext`: an accessor may be called in a branch or a nested function, where a hook may not
+const renderContainer = () => {
   if (dispatcher && dispatcher.H === null) return undefined
   try {
     return use(ContainerContext)

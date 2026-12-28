@@ -1,11 +1,15 @@
 /** Smoke test against the *built* output, not src — catches packaging faults the unit tests can't see:
  * a broken subpath export, a binding that fails to resolve its peer, a mangled token key. */
 
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { Injector, inject as ngInject, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { inject as ngInject, Injector, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
 import { createApp } from 'vue'
-import { angularToken } from '../dist/angular.mjs'
-import { createContainer, dowel, inject, runInContainer } from '../dist/index.mjs'
+import { angularToken } from '../dist/angular/index.js'
+import { createContainer, dowel, inject, runInContainer } from '../dist/index.js'
 // off the react subpath, not the root: the binding re-exports the container surface so react-side code has one
 // import site, and only a built-output check proves that re-export actually ships
 import {
@@ -13,8 +17,8 @@ import {
   createContainer as rCreateContainer,
   inject as rInject,
   runInContainer as rRunInContainer
-} from '../dist/react.mjs'
-import { createProviders, inject as vInject } from '../dist/vue.mjs'
+} from '../dist/react/index.js'
+import { createProviders, inject as vInject } from '../dist/vue/index.js'
 
 let failed = 0
 const check = (name, ok) => {
@@ -72,21 +76,33 @@ check(
   typeof ContainerProvider === 'function' && typeof rInject === 'function' && typeof rInject.optional === 'function'
 )
 
-// the esm and cjs builds are genuinely two module instances in one process, which is the dual-package hazard a
-// consumer actually hits: the active container slot, the install list and the declared defaults are all shared
-const cjs = createRequire(import.meta.url)('../dist/index.cjs')
-check('two module instances, not one', cjs.runInContainer !== runInContainer)
-check('active slot shared across them', cjs.runInContainer(a, () => cjs.inject(Logger)) === a.providers.get(Logger))
+// two copies of the package in one graph, as a nested node_modules gives: the active container slot, the install list and
+// the declared defaults are all shared
+const nested = await mkdtemp(join(tmpdir(), 'dowel-'))
+await cp(new URL('../dist', import.meta.url), nested, { recursive: true })
+await writeFile(join(nested, 'package.json'), '{ "type": "module" }')
+const copy = await import(pathToFileURL(join(nested, 'index.js')).href)
+await rm(nested, { recursive: true })
+check('two module instances, not one', copy.runInContainer !== runInContainer)
+check('active slot shared across them', copy.runInContainer(a, () => copy.inject(Logger)) === a.providers.get(Logger))
 check(
   'declarations shared across them',
   (() => {
     try {
-      cjs.dowel(Logger, () => new Logger())
+      copy.dowel(Logger, () => new Logger())
       return false
     } catch (error) {
       return error.message.includes('declared twice')
     }
   })()
+)
+
+// ESM only, but `require` must keep loading every entry: a top-level await anywhere in src would break that
+const require = createRequire(import.meta.url)
+check('require loads the same modules', require('../dist/index.js').dowel === dowel && require('../dist/react/index.js').inject === rInject)
+check(
+  'and the other two',
+  require('../dist/vue/index.js').inject === vInject && require('../dist/angular/index.js').angularToken === angularToken
 )
 
 // --- vue path
@@ -152,4 +168,5 @@ try {
   check('the off-context message lists each door once', error.message.match(/container: inside runInContainer/g).length === 1)
 }
 
-process.exit((failed && 1) || 0)
+console.log(`${failed ? 'smoke FAILED' : 'smoke ok'} on node ${process.version}`)
+process.exit(failed ? 1 : 0)

@@ -1,15 +1,7 @@
 {
   "name": "dowel-di",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "description": "Token-based DI for libraries that ship to vue, react and angular. One declaration per token, native angular DI, zero deps, SSR-safe.",
-  "license": "MIT",
-  "author": "Florian Chi\u0219",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Fl0r14n/dowel.git"
-  },
-  "homepage": "https://github.com/Fl0r14n/dowel#readme",
-  "bugs": "https://github.com/Fl0r14n/dowel/issues",
   "keywords": [
     "di",
     "dependency-injection",
@@ -24,92 +16,62 @@
     "typescript",
     "zero-dependency"
   ],
+  "license": "MIT",
+  "author": "Florian Chiș",
+  "homepage": "https://github.com/Fl0r14n/dowel#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fl0r14n/dowel.git"
+  },
+  "bugs": "https://github.com/Fl0r14n/dowel/issues",
   "type": "module",
   "// sideEffects": "the binding entries install themselves with `installBinding` at module scope, so a bundler must not drop one that is imported for that alone",
   "sideEffects": [
-    "./dist/vue.*",
-    "./dist/react.*",
-    "./dist/angular.*"
+    "./dist/vue/index.js",
+    "./dist/react/index.js",
+    "./dist/angular/index.js"
   ],
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.aot.ts"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.mts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./vue": {
-      "import": {
-        "types": "./dist/vue.d.mts",
-        "default": "./dist/vue.mjs"
-      },
-      "require": {
-        "types": "./dist/vue.d.cts",
-        "default": "./dist/vue.cjs"
-      }
+      "types": "./dist/vue/index.d.ts",
+      "default": "./dist/vue/index.js"
     },
     "./react": {
-      "import": {
-        "types": "./dist/react.d.mts",
-        "default": "./dist/react.mjs"
-      },
-      "require": {
-        "types": "./dist/react.d.cts",
-        "default": "./dist/react.cjs"
-      }
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
     },
     "./angular": {
-      "import": {
-        "types": "./dist/angular.d.mts",
-        "default": "./dist/angular.mjs"
-      },
-      "require": {
-        "types": "./dist/angular.d.cts",
-        "default": "./dist/angular.cjs"
-      }
+      "types": "./dist/angular/index.d.ts",
+      "default": "./dist/angular/index.js"
     },
     "./package.json": "./package.json"
   },
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
-  "// typesVersions": "subpath types for legacy (node10) resolution, which ignores `exports`",
-  "typesVersions": {
-    "*": {
-      "vue": [
-        "./dist/vue.d.cts"
-      ],
-      "react": [
-        "./dist/react.d.cts"
-      ],
-      "angular": [
-        "./dist/angular.d.cts"
-      ]
-    }
-  },
   "engines": {
-    "node": ">=22"
+    "bun": ">=1.5.0",
+    "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsdown",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "type-check": "tsc --noEmit",
-    "lint": "biome check --write .",
-    "format": "biome format --write .",
-    "smoke": "node scripts/smoke.mjs && node scripts/smoke.cjs",
-    "check": "bun run lint && bun run type-check && bun run test",
+    "build": "rm -rf dist && bun build --dts --splitting --packages=external --outdir=dist ./src/index.ts ./src/vue/index.ts ./src/react/index.ts ./src/angular/index.ts && publint",
+    "test": "bun test --parallel",
+    "typecheck": "bun check && bun check -p tsconfig.dom.json",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "./scripts/verify.sh",
     "prepublishOnly": "bun run build"
   },
   "peerDependencies": {
-    "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
+    "@angular/core": "^20.1.0 || ^21.0.0 || ^22.0.0",
     "react": "^19.0.0",
     "vue": "^3.5.0"
   },
@@ -125,20 +87,15 @@
     }
   },
   "devDependencies": {
-    "@angular/core": "^22.1.2",
-    "@arethetypeswrong/core": "^0.18.5",
-    "@biomejs/biome": "^2.5.8",
-    "@testing-library/react": "^16.3.0",
-    "@types/node": "^26.1.2",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.2.4",
-    "jsdom": "^28.0.0",
-    "publint": "^0.3.23",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "tsdown": "^0.22.14",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.10",
-    "vue": "^3.5.0"
+    "@angular/core": "^22.3.4",
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@testing-library/react": "^16.3.3",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vue": "^3.5.48"
   }
 }

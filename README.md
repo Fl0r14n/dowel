@@ -1,5 +1,8 @@
 # dowel-di
 
+[![ci](https://github.com/Fl0r14n/dowel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fl0r14n/dowel/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/dowel-di?label=dowel-di)](https://www.npmjs.com/package/dowel-di)
+
 > A dowel is a plain wooden pin that joins two pieces from the inside — no screws, no bracket, nothing on the
 > surface to see. The joint is the fit itself.
 
@@ -84,7 +87,7 @@ const Reporter = () => {
 runInContainer(container, () => injectLogger().log('boot')) // a loader, a guard, a service factory
 ```
 
-An event handler runs *after* render, so resolve during render and close over the value — or bind a container
+An event handler runs _after_ render, so resolve during render and close over the value — or bind a container
 around the handler.
 
 Accessors are plain functions, not hooks: callable in a branch, from a nested closure, and from a library that
@@ -163,7 +166,7 @@ export const injectRequestUrl = dowel.optional(RequestUrl)
 export const currentLocation = () => injectRequestUrl() ?? globalThis.location
 ```
 
-A token *with* a default is never absent, so `dowel.optional` is for tokens declared without one.
+A token _with_ a default is never absent, so `dowel.optional` is for tokens declared without one.
 
 **Provide before anything resolves** — in vue and react. Providing needs the app or container, which is bootstrap
 code, and resolving needs a context that only exists once the app is running. Invert it anyway and the registry
@@ -171,7 +174,7 @@ takes the new value while whatever already captured the earlier instance keeps i
 rule: providers are declarative, so an override is in the injector before anything can ask.
 
 **A `runInContainer` binding ends when its callback returns.** Returning a promise is fine; resolving after an
-`await` *inside* it is not.
+`await` _inside_ it is not.
 
 ```ts
 runInContainer(container, () => injectApi().fetchUsers()) // ✓ resolved, then awaited
@@ -196,29 +199,40 @@ answers in both cases. Vue and react keep them apart.
 
 ## exports
 
-| entry | |
-| --- | --- |
-| `dowel-di` | `dowel`, `inject`, `createContainer`, `runInContainer`, `installBinding`, types |
-| `dowel-di/vue` | `createProviders`, `inject`, and `app.providers.provide` via a `vue` type augmentation |
-| `dowel-di/react` | `ContainerProvider`, `inject`, `createContainer`, `runInContainer` |
-| `dowel-di/angular` | `inject`, `angularToken` |
+| entry              |                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `dowel-di`         | `dowel`, `inject`, `createContainer`, `runInContainer`, `installBinding`, types        |
+| `dowel-di/vue`     | `createProviders`, `inject`, and `app.providers.provide` via a `vue` type augmentation |
+| `dowel-di/react`   | `ContainerProvider`, `inject`, `createContainer`, `runInContainer`                     |
+| `dowel-di/angular` | `inject`, `angularToken`                                                               |
 
 Importing a binding installs it, so that import must not be dropped as unused — the binding entries are listed in
 `sideEffects` for exactly that reason.
 
 ## requirements
 
-Node 22+, Bun, Deno, or any current browser. Nothing from `node:*`. ESM and CJS both shipped. `vue`, `react` and
-`@angular/core` are optional peers — you need only the one whose binding you import.
+Node 22.12+, Bun, Deno, or any current browser. Nothing from `node:*`. ESM only, which `require()` loads too on
+those Nodes. `vue`, `react` and
+`@angular/core` are optional peers — you need only the one whose binding you import: vue 3.5+, react 19+, or
+angular 20.1+.
 
 ## development
 
 ```sh
 bun install
-bun run check   # lint + type-check + test
-bun run build   # tsdown → dist, validated by publint and attw
-bun run smoke   # import the built dist/ under plain node, esm and cjs
+bun run verify      # everything CI runs, in CI's order
+bun run test        # bun test
+bun run typecheck   # bun check, once with Bun's types and once with only the DOM's
+bun run lint        # bun lint with .oxlintrc.json
+bun run format      # bun fmt
+bun run build       # bun build → dist, checked by publint
+bun run smoke       # the built dist/ under plain node, by import and by require
 ```
+
+Needs Bun 1.5.0 or later, and Node 22.12 or later for the smoke test.
+
+Report a vulnerability privately, as [`SECURITY.md`](https://github.com/Fl0r14n/dowel/blob/main/SECURITY.md) describes,
+never in a public issue.
 
 Design decisions and their reasoning live in [AGENTS.md](https://github.com/Fl0r14n/dowel/blob/main/AGENTS.md) — it is not in the npm tarball.
 

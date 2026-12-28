@@ -1,7 +1,7 @@
-import { InjectionToken, Injector, inject as ngInject, type Provider, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
-import { describe, expect, it, vi } from 'vitest'
-import { dowel } from '../dowel'
+import { describe, expect, it, mock } from 'bun:test'
+import { inject as ngInject, InjectionToken, Injector, type Provider, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
 import { angularToken, inject } from '.'
+import { dowel } from '../dowel'
 
 // bootstrapApplication marks its environment injector as the 'root' scope, which is what a `providedIn: 'root'`
 // factory needs. `ɵINJECTOR_SCOPE` is how to say that without a platform, and @angular/platform-browser is not a
@@ -15,7 +15,7 @@ describe('a declared default becomes the token’s own angular factory', () => {
   abstract class Cart {
     abstract id: string
   }
-  const factory = vi.fn(() => ({ id: 'default' }))
+  const factory = mock(() => ({ id: 'default' }))
   const injectCart = dowel(Cart, factory)
 
   it('resolves through angular’s own inject, with no dowel in the caller', () => {
@@ -147,7 +147,11 @@ describe('a class that already carries angular metadata', () => {
   it('keeps its own, rather than having dowel’s written over it', () => {
     class Existing {
       static ɵprov = { token: Existing, providedIn: 'root', factory: () => new Existing('angular’s own') }
-      constructor(public source = 'constructed') {}
+      source: string
+
+      constructor(source: string) {
+        this.source = source
+      }
     }
     dowel(Existing, () => new Existing('dowel’s'))
 

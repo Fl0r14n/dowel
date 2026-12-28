@@ -10,12 +10,10 @@ export interface Type<T> {
 
 export type ProviderToken<T> = Type<T> | AbstractType<T> | string
 
-/** Messages only. A minifier rewrites a class's `name`, so two tokens can both report `b`. */
-export const tokenName = <T>(token: ProviderToken<T>): string => (typeof token === 'string' ? token : token.name) || '<anonymous>'
+// for messages only: a minifier rewrites `name`, so two tokens can both report `b`
+export const tokenName = <T>(token: ProviderToken<T>) => (typeof token === 'string' ? token : token.name) || '<anonymous>'
 
-/** A falsy token is nearly always a class left `undefined` by a circular import, so it throws rather than
- * keying the registry on `undefined`. */
-export const assertToken = <T>(token: ProviderToken<T>, operation: 'inject' | 'provide' | 'dowel'): void => {
+export const assertToken = <T>(token: ProviderToken<T>, operation: 'inject' | 'provide' | 'dowel') => {
   if (token) return
   const received = token === '' ? 'an empty string' : String(token)
   throw new Error(`[dowel]: ${operation} was given ${received} as its token — usually a circular import.`)

@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to publish, as v<version>
+        required: true
 
 permissions:
   contents: read
@@ -13,29 +17,31 @@ jobs:
   npm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v6
+      # The release's own commit: run by hand, the workflow would otherwise build the branch it was started from.
+      - uses: actions/checkout@v7
         with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org # still needed: it points npm at the registry
-      # a release tag that disagrees with package.json either publishes a version nobody tagged or fails at the
-      # very last step, after the whole build. cheapest possible check, so it goes first
-      - name: release tag matches package.json
-        if: github.event_name == 'release'
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v7
+        with:
+          node-version: latest
+          registry-url: https://registry.npmjs.org # points npm at the registry, independent of how it authenticates
+      # Before the build, so a wrong tag fails in seconds rather than after all of it.
+      - name: Does the tag match package.json
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          pkg="$(node -p 'require("./package.json").version')"
-          if [ "$tag" != "$pkg" ]; then
-            echo "::error::release tag $GITHUB_REF_NAME implies $tag, package.json says $pkg"
+          actual="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$actual" ]; then
+            echo "::error::tag $TAG does not match package.json, which is $actual"
             exit 1
           fi
       - run: bun install --frozen-lockfile
-      - run: bun run check
-      - run: bun run build
-      - run: bun run smoke
-      # trusted publishing needs npm >= 11.5.1; node 24 ships 11.x but the exact patch drifts
+      - run: bun run verify
+      # trusted publishing needs npm >= 11.5.1; the npm bundled with node drifts, so take the latest
       - run: npm install -g npm@latest
-      # no NODE_AUTH_TOKEN: the trusted publisher registered on npmjs.com exchanges the OIDC
-      # token above for publish rights, and provenance comes with it. bun publish cannot do this.
+      # No NODE_AUTH_TOKEN: the package's trusted publisher names this repo and this file, and exchanges
+      # the OIDC token above for publish rights, with provenance. bun publish cannot do that.
       - run: npm publish --access public

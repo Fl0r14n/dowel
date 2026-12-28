@@ -1,5 +1,3 @@
-/** `dowel(Token, factory)` — the whole surface. Declares how a token resolves and hands back its accessor. */
-
 import { declaredToBindings, inject } from './binding'
 import { type Accessor, declareDefault } from './registry'
 import { assertToken, type ProviderToken } from './token'
@@ -13,7 +11,14 @@ export interface DowelFn {
   optional: <T>(token: ProviderToken<T>) => Accessor<T | undefined>
 }
 
-/** Runs at module scope, before anything resolves — which is what lets a binding hand the token to its own DI. */
+/**
+ * Declares how a token resolves and hands back its accessor. Call it at module scope, once per token.
+ *
+ * @example
+ * ```ts
+ * export const injectLogger = dowel(Logger, () => new ConsoleLogger())
+ * ```
+ */
 export const dowel: DowelFn = Object.assign(
   <T>(token: ProviderToken<T>, factory?: () => T): Accessor<T> => {
     assertToken(token, 'dowel')

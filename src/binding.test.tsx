@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-
-import { Injector, inject as ngInject, type Provider, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
+import { afterEach, describe, expect, it } from 'bun:test'
+import { inject as ngInject, Injector, type Provider, runInInjectionContext, ɵINJECTOR_SCOPE } from '@angular/core'
 import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
 import { createApp } from 'vue'
 import { angularResolve } from './angular'
 import { type Binding, installBinding } from './binding'

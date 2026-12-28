@@ -1,4 +1,4 @@
-import { type App, hasInjectionContext, type InjectionKey, inject as vueInject } from 'vue'
+import { type App, hasInjectionContext, inject as vueInject, type InjectionKey } from 'vue'
 import { installBinding } from '../binding'
 import {
   type BindingResolve,
@@ -29,12 +29,11 @@ export interface ProvidersPlugin {
   install: (app: App) => void
 }
 
-/** Install once per app. Two doors onto one registry, and neither is derivable from the other:
- * `app.provide` is the read path for consumer code, which has an injection context but no app reference;
- * `app.providers` is the write path for wiring code, which has the app but no context. */
+/** The plugin to install once per app. It gives the app its registry, and wiring code `app.providers.provide`. */
 export const createProviders = (): ProvidersPlugin => ({
   install: (app: App) => {
     const providers: Registry = new Map()
+    // both are needed: a resolve has a context but no app, and a plugin's `install` the app but no context
     app.provide(PROVIDERS, providers)
     app.providers = { provide: createProvide(() => providers) }
   }
